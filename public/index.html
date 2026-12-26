@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Hú mahjong scorer</title>
+<meta name="claude:search" content="Mahjong hand scorer for Chinese Official rules (MCR, guobiao, 81 fan). Photograph a hand and Claude reads the tiles; correct any tile, mark the winning tile and winds, and see every fan, the total and who pays what. Hands one tile short show their waits. Jade table, ivory tiles and a red score band.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b5a4b">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Hú">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Noto+Serif+SC:wght@700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fffdf6,#0d1f1b);--ink:light-dark(#17211e,#f3efe0);--soft:light-dark(#53615c,#a9bab3);--line:light-dark(#dcd8c8,#2b443d);--ctl:light-dark(#efecdf,#1a332d);--on:light-dark(#0b5a4b,#f3efe0);--onink:light-dark(#fff,#0d1f1b);--jade:light-dark(#0b5a4b,#083f35);--red:light-dark(#c1272d,#a51f25);--zh:'Noto Serif SC','Songti SC',serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+.in{max-width:1080px;margin:auto;padding:0 16px}
+button{font:600 16px/1.2 Figtree,system-ui,sans-serif;color:inherit;min-height:44px;border:0;border-radius:8px;padding:8px 14px;background:var(--ctl);cursor:pointer}
+button:disabled{opacity:.42;cursor:default}
+:focus-visible{outline:3px solid #f2b632;outline-offset:2px}
+h1,h2{font-family:var(--zh);font-weight:900;line-height:1.1;margin:0}
+h2{font-size:23px;margin-bottom:12px}
+#table{background:radial-gradient(circle at 50% 0,#ffffff1f,transparent 65%),var(--jade);color:#fff;padding:18px 0 26px}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.top h1{font-size:32px;flex:1}.top small{display:block;font:400 15px/1.3 Figtree,sans-serif;margin-top:4px;opacity:.88}
+#table button.b{background:#ffffff24;color:#fff}
+#table button#shoot{background:#fff;color:#0a4a3e;font-size:18px;padding:14px 24px;flex:1 1 240px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+#hand{display:flex;flex-wrap:wrap;gap:14px 16px;align-items:flex-end;min-height:92px}
+.grp{display:flex;flex-wrap:wrap;gap:3px;position:relative}
+button.t{padding:0;background:none;min-height:0;width:clamp(40px,10.6vw,58px);border-radius:7px;line-height:0;transition:transform .15s}
+#table button.t{background:none}
+button.t:hover{transform:translateY(-4px)}
+.grp.set{padding-bottom:7px;border-bottom:3px solid #ffffff70}
+.grp.win{padding-bottom:7px;border-bottom:3px solid #ffd45e}
+.t svg,.m svg{width:100%;height:auto;display:block;filter:drop-shadow(0 3px 0 #0003)}
+.unsure{outline:3px dashed #ffd45e;outline-offset:1px}
+.cap{font-size:13px;line-height:1.3;width:0;min-width:100%;opacity:.95}
+.deal .t{animation:deal .45s backwards;animation-delay:calc(var(--i)*35ms)}
+@keyframes deal{from{transform:translateY(-34px) rotateX(80deg);opacity:0}}
+#msg{margin:14px 0 0;min-height:24px;max-width:68ch}
+#scan{position:relative;overflow:hidden;border-radius:10px;margin-bottom:16px;max-height:44vh;background:#0004}
+#scan img{display:block;width:100%;max-height:44vh;object-fit:contain}
+#scan.busy::after{content:'';position:absolute;inset:0;background:linear-gradient(transparent 40%,#ffd45eb0 50%,transparent 60%);animation:scan 1.7s linear infinite}
+@keyframes scan{from{transform:translateY(-60%)}to{transform:translateY(60%)}}
+#band{background:var(--red);color:#fff;padding:18px 0;overflow:hidden}
+#band .in{display:flex;flex-wrap:wrap;align-items:center;gap:6px 24px}
+#total{font:900 clamp(66px,17vw,116px)/1 var(--zh);font-variant-numeric:tabular-nums}
+#total span{font-size:.36em;margin-left:8px}
+#say{flex:1 1 260px}#say b{display:block;font:900 24px/1.2 var(--zh)}
+#stamp{font:900 38px/1 var(--zh);border:4px solid #fff;border-radius:10px;padding:8px 10px 11px;transform:rotate(-8deg)}
+.pop #stamp{animation:st .4s .45s backwards cubic-bezier(.2,1.6,.5,1)}
+@keyframes st{from{transform:rotate(12deg) scale(2.6);opacity:0}}
+main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:36px;padding-top:28px!important;padding-bottom:48px!important}
+#fans{list-style:none;margin:0;padding:0}
+#fans li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--line)}
+#fans i{font:900 21px/1.2 var(--zh)}#fans span{color:var(--soft)}#fans b{font-size:20px;font-variant-numeric:tabular-nums}
+.mini{display:flex;flex-wrap:wrap;gap:8px 12px;margin:0 0 14px}.mini div{display:flex;gap:1px}.m{width:29px;display:block}
+.wait{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}.wait .m{width:42px;flex:none}.wait b{font-size:20px}
+.wait span{flex:1;color:var(--soft)}
+fieldset{border:0;padding:0;margin:0 0 16px}legend{padding:0;font-weight:600;margin-bottom:6px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}.seg button{padding:8px 4px}
+[aria-pressed=true]{background:var(--on);color:var(--onink)}
+.tog{display:grid;gap:6px}.tog button{text-align:left}
+.stepper{display:flex;align-items:center;gap:8px}.stepper output{font-size:20px;font-weight:700;width:36px;text-align:center}
+.stepper button{width:52px;font-size:20px}
+.note{color:var(--soft);font-size:14px;margin:10px 0}
+dialog{border:0;border-radius:16px 16px 0 0;padding:18px 16px 24px;width:100%;max-width:640px;margin:auto auto 0;background:var(--bg);color:var(--ink);max-height:92vh}
+dialog::backdrop{background:#000a}
+.dh{display:flex;align-items:center;justify-content:space-between;gap:8px}.dh h2{margin:0}
+#da{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+#pal{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px 3px}#pal button.t{width:100%}
+@media(max-width:760px){#say{order:3;flex-basis:100%}#stamp{margin-left:auto}main{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+[hidden]{display:none!important}
+</style></head><body>
+<section id="table"><div class="in">
+ <div class="top"><h1>Hú mahjong scorer<small>Chinese Official rules, 81 fan</small></h1><button class="b" id="undo" disabled>Undo</button></div>
+ <div id="scan" hidden><img id="pic" alt="Your photo of the hand"></div>
+ <div id="hand" aria-label="Your hand"></div>
+ <p id="msg" role="status"></p>
+ <div class="acts"><button id="shoot">Photograph a hand</button><button class="b" id="addt">Add tiles</button><button class="b" id="clear">Clear</button></div>
+ <input id="file" type="file" accept="image/*" hidden>
+</div></section>
+<section id="band"><div class="in"><div id="total"></div><div id="say" role="status"></div><div id="stamp" aria-hidden="true">胡</div></div></section>
+<main class="in">
+ <section><h2 id="fh">How it scores</h2><div class="mini" id="parts"></div><ul id="fans"></ul><div id="waits"></div><p class="note" id="fn"></p><button id="copy">Copy result</button></section>
+ <section><h2>How you won</h2>
+  <fieldset><legend>Winning tile came from</legend><div class="seg" id="sd"></div></fieldset>
+  <fieldset><legend>Your seat wind</legend><div class="seg" id="seat"></div></fieldset>
+  <fieldset><legend>Round wind</legend><div class="seg" id="prevalent"></div></fieldset>
+  <fieldset><legend>Flower tiles</legend><div class="stepper"><button id="fm" aria-label="One fewer flower">−</button><output id="fc">0</output><button id="fp" aria-label="One more flower">+</button></div></fieldset>
+  <fieldset><legend>Special moments</legend><div class="tog" id="tog"></div></fieldset>
+  <p class="note"><span id="priv">Photos go to Claude to be read, using your own Claude account.</span> Check the tiles before you settle up: a glare spot can turn a 6 into a 9.</p>
+ </section>
+</main>
+<dialog id="dlg" aria-labelledby="dt"><div class="dh"><h2 id="dt"></h2><button id="done">Done</button></div><div id="da"></div><div id="pal"></div></dialog>
+<script src="engine.js"></script>
+<script src="prompt.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),M=self.Mahjong,W=['East','South','West','North'];
+/* ---------- tiles ---------- */
+const NAMES=[...['characters','bamboo','dots'].flatMap(s=>[1,2,3,4,5,6,7,8,9].map(n=>n+' of '+s)),'East wind','South wind','West wind','North wind','Red dragon','Green dragon','White dragon'];
+const CODES=[...['m','s','p'].flatMap(s=>[1,2,3,4,5,6,7,8,9].map(n=>n+s)),'E','S','W','N','R','G','B'];
+const RED='#c1272d',GRN='#14764c',BLU='#1c4d8f',Z='font-family="Noto Serif SC,Songti SC,serif" font-weight="900" text-anchor="middle"';
+const DOT=[[[30,40,20]],[[30,22,11],[30,58,11]],[[15,18,9],[30,40,9],[45,62,9]],[[17,22,10],[43,22,10],[17,58,10],[43,58,10]],[[15,19,9],[45,19,9],[30,40,9],[15,61,9],[45,61,9]],[[18,17,9],[42,17,9],[18,41,9],[42,41,9],[18,63,9],[42,63,9]],[[14,13,7.5],[30,20,7.5],[46,27,7.5],[18,47,8],[42,47,8],[18,66,8],[42,66,8]],[[19,14,7.5],[41,14,7.5],[19,31,7.5],[41,31,7.5],[19,48,7.5],[41,48,7.5],[19,65,7.5],[41,65,7.5]],[[13,17,7.5],[30,17,7.5],[47,17,7.5],[13,40,7.5],[30,40,7.5],[47,40,7.5],[13,63,7.5],[30,63,7.5],[47,63,7.5]]];
+const dcol=(n,i)=>n===1?RED:n===2?[GRN,BLU][i]:n===3?[BLU,RED,GRN][i]:n===4?[BLU,GRN,GRN,BLU][i]:n===5?[BLU,GRN,RED,GRN,BLU][i]:n===6?(i<2?GRN:RED):n===7?(i<3?GRN:RED):n===8?BLU:[GRN,RED,BLU][Math.floor(i/3)];
+const BAM={2:[[30,22],[30,58]],3:[[30,22],[18,58],[42,58]],4:[[18,22],[42,22],[18,58],[42,58]],5:[[15,22],[45,22],[30,40],[15,58],[45,58]],6:[[14,22],[30,22],[46,22],[14,58],[30,58],[46,58]],7:[[30,15],[14,40],[30,40],[46,40],[14,64],[30,64],[46,64]],9:[[14,16],[30,16],[46,16],[14,40],[30,40],[46,40],[14,64],[30,64],[46,64]]};
+const stick=(x,y,h,c,r=0)=>`<g transform="translate(${x} ${y}) rotate(${r})"><rect x="-3.6" y="${-h/2}" width="7.2" height="${h}" rx="3.4" fill="${c}"/><path d="M-4.6 0H4.6M0 ${-h/2+3}V-3M0 3V${h/2-3}" stroke="#fffdf4" stroke-width="1.5"/></g>`;
+function face(t){
+  const n=t%9+1;
+  if(t<9)return`<text x="30" y="35" font-size="29" ${Z} fill="${BLU}">${'一二三四五六七八九'[t]}</text><text x="30" y="68" font-size="30" ${Z} fill="${RED}">萬</text>`;
+  if(t<18){
+    if(n===1)return`<path d="M30 70C27 58 24 54 18 50c-6-5-7-15 1-21 3-9 12-14 19-9 4 3 4 7 3 10 5 9 3 18-5 23-3 3-4 9-3 17z" fill="${GRN}"/><path d="M20 47c6 3 13 1 17-6M19 40c5 3 11 1 14-4" stroke="#fffdf4" stroke-width="2" fill="none"/><path d="M41 24l10 4-10 3z" fill="${RED}"/><circle cx="35" cy="25" r="2.4" fill="#fffdf4"/><path d="M27 60L16 71M31 62L30 74M35 60L45 71" stroke="${RED}" stroke-width="3" stroke-linecap="round"/>`;
+    if(n===8)return[[12,22,0],[24,23,24],[36,23,-24],[48,22,0],[12,58,0],[24,57,-24],[36,57,24],[48,58,0]].map(a=>stick(a[0],a[1],28,GRN,a[2])).join('');
+    const h=n===7||n===9?20:30;
+    return BAM[n].map(([x,y],i)=>stick(x,y,h,n===5&&i===2||n===7&&i===0||n===9&&i%3===1?RED:GRN)).join('');
+  }
+  if(t<27)return DOT[n-1].map(([x,y,r],i)=>{const c=dcol(n,i);return`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/><circle cx="${x}" cy="${y}" r="${r*.64}" fill="none" stroke="#fffdf4" stroke-width="${r*.17}"/><circle cx="${x}" cy="${y}" r="${r*.24}" fill="#fffdf4"/>`}).join('');
+  if(t===33)return`<rect x="11" y="12" width="38" height="56" rx="3" fill="none" stroke="${BLU}" stroke-width="4"/><rect x="17" y="18" width="26" height="44" fill="none" stroke="${BLU}" stroke-width="1.5"/>`;
+  return`<text x="30" y="55" font-size="43" ${Z} fill="${t===31?RED:t===32?GRN:'#1b2430'}">${'東南西北中發'[t-27]}</text>`;
+}
+const svg=(t,back)=>`<svg viewBox="0 0 60 86" aria-hidden="true"><rect y="6" width="60" height="80" rx="8" fill="#17896f"/><rect y="3" width="60" height="79" rx="8" fill="#d9d2ba"/><rect width="60" height="79" rx="8" fill="${back?'#1a937a':'#fffdf4'}"/>${back?'<rect x="8" y="8" width="44" height="63" rx="5" fill="none" stroke="#7fd0bd" stroke-width="2"/>':face(t)}</svg>`;
+const mini=t=>`<span class="m" role="img" aria-label="${NAMES[t]}">${svg(t)}</span>`;
+/* ---------- state: hand excludes the winning tile ---------- */
+const start=()=>({melds:[],hand:[],win:null,selfDrawn:false,seat:0,prevalent:0,flowers:0,lastTile:false,wallLast:false,kong:false,unsure:[],demo:false});
+const DEMO={...start(),melds:[{type:'pung',tile:32,hidden:false}],hand:[9,10,11,12,13,14,15,16,31,31],win:17,selfDrawn:true,seat:1,demo:true};
+let S=DEMO,past=[],picked=null,busy=false,deal=false,note='',lastTotal=null;
+const KEY='hu-mahjong-v1',okTile=t=>Number.isInteger(t)&&t>=0&&t<34;
+function load(d){
+  if(!d||!Array.isArray(d.hand)||!Array.isArray(d.melds)||!d.hand.every(okTile)||!d.melds.every(m=>m&&okTile(m.tile)&&['chow','pung','kong'].includes(m.type)))return;
+  S={...start(),...d,win:okTile(d.win)?d.win:null,unsure:Array.isArray(d.unsure)?d.unsure:[]};
+}
+const setTiles=m=>m.type==='chow'?[m.tile,m.tile+1,m.tile+2]:Array(m.type==='kong'?4:3).fill(m.tile);
+const full=()=>S.win===null?S.hand:[...S.hand,S.win];
+const query=(x={})=>({...S,hand:full(),...x});
+const size=()=>full().length+S.melds.length*3;
+function change(fn){past.push(JSON.stringify(S));if(past.length>40)past.shift();fn(S);S.demo=false;note='';S.hand.sort((a,b)=>a-b);render()}
+const take=(t,n)=>{for(let i=0;i<n;i++){const k=S.hand.indexOf(t);if(k>=0)S.hand.splice(k,1);else if(S.win===t)S.win=null}};
+/* ---------- drawing ---------- */
+const tb=(t,attr,i,back)=>`<button class="t${S.unsure.includes(t)?' unsure':''}" style="--i:${i}" ${attr} aria-label="${NAMES[t]}, edit">${svg(t,back)}</button>`;
+function drawHand(){
+  let i=0,h='';
+  S.melds.forEach((m,k)=>{h+=`<div class="grp set">${setTiles(m).map((t,j)=>tb(t,`data-meld="${k}"`,i++,m.hidden&&(j===0||j===3))).join('')}<span class="cap">${m.type==='kong'?(m.hidden?'Concealed kong':'Melded kong'):m.type==='pung'?'Claimed pung':'Claimed chow'}</span></div>`});
+  if(S.hand.length)h+=`<div class="grp">${S.hand.map((t,k)=>tb(t,`data-hand="${k}"`,i++)).join('')}</div>`;
+  if(S.win!==null)h+=`<div class="grp win">${tb(S.win,'data-win="1"',i)}<span class="cap">Won on</span></div>`;
+  $('hand').innerHTML=h;$('hand').className=deal?'deal':'';deal=false;
+}
+const press=(id,arr,cur)=>{$(id).innerHTML=arr.map((x,i)=>`<button data-v="${i}" aria-pressed="${i===cur}">${x}</button>`).join('')};
+function outcome(){
+  const n=size(),c=M.check(query());
+  if(c.over>=0)return{big:'?',head:'Too many of one tile',sub:`There are five or more ${NAMES[c.over]}. A set has only four, so one was probably misread.`};
+  if(!n)return{big:'0',head:'The table is empty',sub:'Photograph a hand, or add tiles by hand.'};
+  if(n===13&&S.win===null){
+    const w=M.waits(query());
+    return w.length?{waits:w,big:Math.max(...w.map(x=>x.total)),head:`Ready: waiting on ${w.length} tile${w.length>1?'s':''}`,sub:'Best possible score shown. Tap a wait to win on it.'}:{big:'0',head:'Not ready yet',sub:'No single tile completes these 13. If you have a full hand, one tile was missed.'};
+  }
+  if(n!==14)return{big:'?',head:n<14?`${14-n} more tile${n===13?'':'s'} needed`:`${n-14} tile${n===15?'':'s'} too many`,sub:n<14?'A kong counts as three. Add what is missing, or photograph again.':'Tap a tile to remove it. If you have four of a kind that you declared, tap one and mark it as a kong.'};
+  if(S.win===null){
+    const all=[...new Set(S.hand)].map(t=>M.score(query({win:t}))).filter(r=>!r.error);
+    if(all.length){const v=all.map(r=>r.total),a=Math.min(...v),b=Math.max(...v);return{big:a===b?a:a+'–'+b,head:'Which tile did you win on?',sub:'Tap it, then choose “Won on this”. It can change the score.'}}
+  }
+  const r=M.score(query({win:S.win===null?S.hand[0]:S.win}));
+  if(r.error)return{big:'0',head:'Not a winning hand',sub:'These 14 tiles don’t make four sets and a pair, or a special hand. Check for a misread tile.'};
+  const p=r.total+8;
+  return{r,big:r.total,head:r.canWin?(S.selfDrawn?`Each player pays ${p}`:`Discarder pays ${p}, the others pay 8`):'Below the 8-point minimum',
+    sub:r.canWin?`You collect ${S.selfDrawn?p*3:p+16}.`:`You need 8 before flowers and have ${r.base}, so you can’t declare this hand.`};
+}
+function render(){
+  drawHand();
+  const o=outcome(),n=size();
+  $('total').innerHTML=`${o.big}<span>${o.big==='?'?'':'points'}</span>`;
+  $('say').innerHTML=`<b>${o.head}</b>${o.sub}`;
+  const ok=!!(o.r&&o.r.canWin);$('stamp').hidden=!ok;
+  if(ok&&o.big!==lastTotal){$('band').className='';void $('band').offsetWidth;$('band').className='pop'}
+  lastTotal=ok?o.big:null;
+  $('parts').innerHTML=o.r?o.r.parts.map(p=>`<div>${(p.tiles||(p.type==='pair'?[p.tile,p.tile]:setTiles(p))).map(mini).join('')}</div>`).join(''):'';
+  $('fans').innerHTML=o.r?o.r.fans.map(f=>`<li><i lang="zh">${f.zh}</i><span>${f.en}${f.n>1?` × ${f.n}`:''}</span><b>${f.v*f.n}</b></li>`).join(''):'';
+  $('waits').innerHTML=(o.waits||[]).map(w=>`<div class="wait">${mini(w.tile)}<span>${NAMES[w.tile]}, ${w.left} left<br>${w.canWin?w.fans[0].en:'Below 8, can’t win'}</span><b>${w.total}</b><button data-wait="${w.tile}">Win</button></div>`).join('');
+  $('fh').textContent=o.waits?'Your waits':'How it scores';$('copy').hidden=!o.r;
+  $('fn').textContent=o.r?'Fans already implied by a bigger one are left out, as the rules require.':o.waits?'':'Finish the hand to see its fans.';
+  press('sd',['A discard','The wall'],+S.selfDrawn);press('seat',W,S.seat);press('prevalent',W,S.prevalent);$('fc').textContent=S.flowers;
+  $('fm').disabled=!S.flowers;$('fp').disabled=S.flowers>7;
+  const inH=S.win===null?1:full().filter(t=>t===S.win).length,inM=S.win!==null&&S.melds.some(m=>setTiles(m).includes(S.win));
+  const T=[['wallLast',S.selfDrawn?'Drew the last tile of the wall':'Won on the very last discard',true],
+    ['lastTile','Other three of the winning tile were already showing',inH===1],
+    ['kong',S.selfDrawn?'Replacement tile after a kong':'Robbed a kong',S.selfDrawn?S.melds.some(m=>m.type==='kong'):inH===1&&!inM]];
+  $('tog').innerHTML=T.map(([k,l,can])=>`<button data-k="${k}" aria-pressed="${!!S[k]&&can}" ${can?'':'disabled'}>${l}</button>`).join('');
+  $('msg').textContent=busy?'Claude is reading your tiles. This can take a few seconds.':note||(S.demo?'Sample hand. Photograph yours, or tap any tile to change it.':S.unsure.length?'Dashed tiles were hard to read. Tap one to correct it.':n?'Tap any tile to correct it, claim a set or mark the winning tile.':'');
+  $('undo').disabled=!past.length;$('shoot').disabled=busy;$('addt').disabled=busy;$('clear').disabled=busy;
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}
+}
+/* ---------- editing ---------- */
+let mode='tile';
+const cnt=t=>S.hand.filter(x=>x===t).length+(S.win===t?1:0);
+function sheet(){
+  const p=picked,acts=[];let title='Add tiles';
+  if(p){
+    const t=p.meld!==undefined?S.melds[p.meld]&&S.melds[p.meld].tile:p.win?S.win:S.hand[p.hand];
+    if(t===undefined||t===null)return $('dlg').close();
+    title=NAMES[t];title=title[0].toUpperCase()+title.slice(1);
+    if(p.meld!==undefined){const m=S.melds[p.meld];title=m.type==='kong'?'Kong':m.type==='pung'?'Claimed pung':'Claimed chow';
+      if(m.type==='kong')acts.push(['flip',m.hidden?'Make it melded':'Make it concealed']);acts.push(['back','Return to hand'],['drop','Remove set'])}
+    else{
+      acts.push(p.win?['unwin','Not the winning tile']:['win','Won on this']);
+      if(cnt(t)>=3)acts.push(['s:pung:'+t,'Claimed pung']);
+      if(cnt(t)===4)acts.push(['s:kong:'+t,'Melded kong'],['s:ck:'+t,'Concealed kong']);
+      if(t<27)for(let a=t-2;a<=t;a++)if(a>=0&&Math.floor(a/9)===Math.floor(t/9)&&a%9<7&&[a,a+1,a+2].every(x=>cnt(x)))acts.push(['s:chow:'+a,`Claimed chow ${a%9+1}-${a%9+2}-${a%9+3}`]);
+      acts.push(['drop','Remove']);
+    }
+    $('pal').hidden=p.meld!==undefined;
+  }else{$('pal').hidden=false;[['tile','Tile'],['chow','Claimed chow'],['pung','Claimed pung'],['kong','Melded kong'],['ck','Concealed kong']].forEach(([k,l])=>acts.push(['m:'+k,l,mode===k]))}
+  $('dt').textContent=p?title:`Add tiles (${size()} of 14)`;
+  $('da').innerHTML=acts.map(([k,l,on])=>`<button data-a="${k}" ${on===undefined?'':`aria-pressed="${on}"`}>${l}</button>`).join('')+(p&&p.meld===undefined?'<p class="note" style="width:100%;margin:4px 0 0">Or swap it for:</p>':'');
+  const c=M.check(query()).all,room=14-size();
+  $('pal').innerHTML=NAMES.map((x,t)=>{
+    let ok=c[t]<4;
+    if(!p){const need=mode==='chow'?[t,t+1,t+2]:[t];
+      ok=mode==='tile'?ok&&room>0:room>=3&&(mode==='chow'?t<27&&t%9<7&&need.every(q=>c[q]<4):c[t]<=(mode==='pung'?1:0))}
+    return`<button class="t" data-t="${t}" ${ok?'':'disabled'} aria-label="${x}">${svg(t)}</button>`}).join('');
+}
+const open=p=>{picked=p;sheet();if(!$('dlg').open)$('dlg').showModal()};
+$('hand').onclick=e=>{const b=e.target.closest('.t');if(!b||busy)return;const d=b.dataset;open(d.meld!==undefined?{meld:+d.meld}:d.win?{win:true}:{hand:+d.hand})};
+$('addt').onclick=()=>{if(S.demo)change(()=>{S=start()});open(null)};
+$('done').onclick=()=>$('dlg').close();$('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').close()};
+$('da').onclick=e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,p=picked;
+  if(a.startsWith('m:')){mode=a.slice(2);return sheet()}
+  change(()=>{
+    if(a==='flip')S.melds[p.meld].hidden=!S.melds[p.meld].hidden;
+    else if(a==='back')S.hand.push(...setTiles(S.melds.splice(p.meld,1)[0]));
+    else if(a==='drop'){if(p.meld!==undefined)S.melds.splice(p.meld,1);else if(p.win)S.win=null;else S.hand.splice(p.hand,1)}
+    else if(a==='win'){const t=S.hand.splice(p.hand,1)[0];if(S.win!==null)S.hand.push(S.win);S.win=t}
+    else if(a==='unwin'){S.hand.push(S.win);S.win=null}
+    else{const[,k,t]=a.split(':'),m={type:k==='ck'?'kong':k,tile:+t,hidden:k==='ck'};
+      const w=S.win;setTiles(m).forEach(x=>take(x,1));if(w!==null&&S.win===null&&S.hand.includes(w)){take(w,1);S.win=w}S.melds.push(m)}
+  });$('dlg').close();
+};
+$('pal').onclick=e=>{
+  const b=e.target.closest('[data-t]');if(!b||b.disabled)return;const t=+b.dataset.t,p=picked;
+  change(()=>{
+    if(p){const old=p.win?S.win:S.hand[p.hand];S.unsure=S.unsure.filter(x=>x!==old&&x!==t);if(p.win)S.win=t;else S.hand[p.hand]=t}
+    else if(mode==='tile')S.hand.push(t);
+    else S.melds.push({type:mode==='ck'?'kong':mode,tile:t,hidden:mode==='ck'});
+  });
+  p||size()>=14?$('dlg').close():sheet();
+};
+$('clear').onclick=()=>{$('scan').hidden=true;change(()=>{S={...start(),seat:S.seat,prevalent:S.prevalent}})};
+$('undo').onclick=()=>{S=JSON.parse(past.pop());note='';render()};
+const seg=(id,fn)=>{$(id).onclick=e=>{const b=e.target.closest('[data-v]');if(b){const d=S.demo;change(()=>fn(+b.dataset.v));if(d){S.demo=true;render()}}}};
+seg('sd',v=>{S.selfDrawn=!!v;S.kong=S.wallLast=false});seg('seat',v=>{S.seat=v});seg('prevalent',v=>{S.prevalent=v});
+$('tog').onclick=e=>{const b=e.target.closest('[data-k]');if(b)change(()=>{S[b.dataset.k]=b.getAttribute('aria-pressed')!=='true'})};
+$('fm').onclick=()=>change(()=>{S.flowers--});$('fp').onclick=()=>change(()=>{S.flowers++});
+$('waits').onclick=e=>{const b=e.target.closest('[data-wait]');if(b)change(()=>{S.win=+b.dataset.wait})};
+$('copy').onclick=async()=>{
+  const r=M.score(query());if(r.error)return;
+  const txt=`${r.total} points, Chinese Official mahjong\n`+r.fans.map(f=>`${f.zh} ${f.en}${f.n>1?' x'+f.n:''}: ${f.v*f.n}`).join('\n');
+  try{await navigator.clipboard.writeText(txt);$('copy').textContent='Copied'}catch{$('copy').textContent='Copying is blocked here'}
+  setTimeout(()=>{$('copy').textContent='Copy result'},1800);
+};
+/* ---------- photo ---------- */
+const PROMPT=self.MAHJONG_PROMPT,HOSTED=!self.claude;   // HOSTED: our own server reads photos
+const code=x=>CODES.indexOf(String(x).trim());
+function parse(j){
+  const s={...start(),selfDrawn:S.selfDrawn,seat:S.seat,prevalent:S.prevalent};
+  const list=a=>(Array.isArray(a)?a:[]).map(code).filter(t=>t>=0);
+  s.hand=list(j&&j.hand);
+  (Array.isArray(j&&j.melds)?j.melds:[]).forEach(m=>{
+    const a=list(m&&m.tiles).sort((x,y)=>x-y),same=a.length&&a.every(t=>t===a[0]);
+    if(same&&a.length===4)s.melds.push({type:'kong',tile:a[0],hidden:m.hidden===true});
+    else if(same&&a.length===3)s.melds.push({type:'pung',tile:a[0],hidden:false});
+    else if(a.length===3&&a[0]<27&&a[0]%9<7&&a[1]===a[0]+1&&a[2]===a[0]+2)s.melds.push({type:'chow',tile:a[0],hidden:false});
+    else s.hand.push(...a);
+  });
+  const w=j&&j.winning?code(j.winning):-1,k=s.hand.indexOf(w);
+  if(k>=0&&s.hand.length+s.melds.length*3===14){s.hand.splice(k,1);s.win=w}
+  s.flowers=Math.max(0,Math.min(8,Math.round(+(j&&j.flowers))||0));s.unsure=list(j&&j.unsure);s.hand.sort((a,b)=>a-b);
+  return s;
+}
+async function shrink(file){
+  const url=URL.createObjectURL(file);
+  try{
+    const im=new Image();im.src=url;await im.decode();
+    const k=Math.min(1,2000/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');
+    c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    return await new Promise((y,n)=>c.toBlob(b=>b?y(b):n(new Error('blob')),'image/jpeg',.9));
+  }finally{URL.revokeObjectURL(url)}
+}
+const ERR={not_granted:'Photo reading needs your permission to use Claude. Try again and allow it, or add tiles by hand.',person_limit:'You’ve used today’s photo readings. Add tiles by hand, or come back tomorrow.',daily_limit:'All of today’s photo readings are used up. Add tiles by hand, or come back tomorrow.',not_set_up:'Photo reading isn’t set up on this site yet. Add tiles by hand for now.',offline:'You seem to be offline. Scoring still works: add tiles by hand.',rate_limited:'You’ve hit your Claude usage limit for now. Add tiles by hand, or try again later.'};
+async function readHosted(blob){
+  const image=await new Promise((y,n)=>{const f=new FileReader();f.onload=()=>y(f.result.split(',')[1]);f.onerror=n;f.readAsDataURL(blob)});
+  let r;try{r=await fetch('/api/read',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({image})})}catch{throw{code:'offline'}}
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw{code:j.error};return j;
+}
+$('shoot').onclick=()=>$('file').click();
+$('file').onchange=async()=>{
+  const f=$('file').files[0];$('file').value='';if(!f||busy)return;
+  let blob;
+  try{blob=await shrink(f)}catch{note='That picture couldn’t be opened. Try a JPEG or PNG photo.';return render()}
+  if($('pic').src)URL.revokeObjectURL($('pic').src);
+  $('pic').src=URL.createObjectURL(blob);$('scan').hidden=false;$('scan').className='busy';busy=true;render();
+  let msg='';
+  try{
+    const sample=HOSTED?null:await claude.use('sample');
+    if(!HOSTED&&(!sample||!(await sample.limits()).images))msg='Photo reading isn’t available in this view. Open the page signed in to Claude, or add tiles by hand.';
+    else{
+      const s=parse(HOSTED?await readHosted(blob):await sample.json(PROMPT,{images:[blob],modelTier:'complex'}));
+      if(!s.hand.length&&!s.melds.length)msg='No mahjong tiles found. Lay them flat, face up, in good light and fill the frame.';
+      else{past.push(JSON.stringify(S));S=s;deal=true}
+    }
+  }catch(e){msg=ERR[e&&e.code]||'Claude couldn’t read that photo. Try again with less glare, or add tiles by hand.'}
+  busy=false;$('scan').className='';note=msg;render();
+};
+/* ---------- start ---------- */
+if(HOSTED){$('priv').textContent='Photos are sent to Claude, made by Anthropic, to be read. This site doesn’t save them.';if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})}
+function boot(d){let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY))}catch{}load(d&&d.hand?d:saved);deal=true;render()}
+const hot=self.claude&&claude.hot;
+if(hot&&hot.snapshot)hot.snapshot(()=>S);
+if(hot&&hot.ready)hot.ready(boot);else boot(hot&&hot.data);
+}
+</script></body></html>
