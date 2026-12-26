@@ -3,7 +3,7 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
 const root = path.join(__dirname, '../public'), out = process.argv[2];
 (async () => {
   const srv = http.createServer((q, r) => { const f = path.join(root, q.url === '/' ? 'index.html' : path.basename(q.url)); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); }
-    r.setHeader('content-type', f.endsWith('.js') ? 'text/javascript' : 'text/html'); r.end(fs.readFileSync(f)); }).listen(0);
+    r.setHeader('content-type', f.endsWith('.js') ? 'text/javascript' : f.endsWith('.svg') ? 'image/svg+xml' : 'text/html'); r.end(fs.readFileSync(f)); }).listen(0);
   const url = `http://localhost:${srv.address().port}/`, b = await chromium.launch(), errs = [];
   const page = async (o, reply) => { const c = await b.newContext(o), p = await c.newPage(); p.on('pageerror', e => errs.push(e.message));
     await p.route(/fonts\./, r => r.abort());

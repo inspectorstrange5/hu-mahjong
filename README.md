@@ -1,4 +1,4 @@
-# Cartwright’s Mahjong Scorer
+# Uncle Cartwright’s Mah Jong Scorer
 
 Photograph a mahjong hand and get its score under Chinese Official rules (MCR, 81 fan). Installs to a phone's home screen, and scoring works offline.
 

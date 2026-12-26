@@ -10,7 +10,7 @@ const JPG = '/9j/4AAQSkZJRg==';
   const [rd, rdUrl] = await listen((q, a, b) => { assert.equal(q.headers.authorization, 'Bearer tok'); a.end(JSON.stringify(JSON.parse(b).map(([c, k]) => ({ result: c === 'INCR' ? (store[k] = (store[k] || 0) + 1) : 1 })))); });
   Object.assign(process.env, { ANTHROPIC_BASE_URL: aiUrl, ANTHROPIC_API_KEY: 'test-key', KV_REST_API_URL: rdUrl, KV_REST_API_TOKEN: 'tok', PERSON_DAILY_LIMIT: '3', DAILY_PHOTO_LIMIT: '5' });
   const handler = require('../api/read.js'), root = path.join(__dirname, '../public');
-  const types = { js: 'text/javascript', html: 'text/html', json: 'application/json', png: 'image/png' };
+  const types = { js: 'text/javascript', html: 'text/html', json: 'application/json', png: 'image/png', svg: 'image/svg+xml' };
   const [app, url] = await listen((q, a, b) => {
     if (q.url === '/api/read') { try { q.body = JSON.parse(b); } catch { } return handler(q, a); }
     const f = path.join(root, q.url === '/' ? 'index.html' : path.basename(q.url)); if (!fs.existsSync(f)) { a.writeHead(404); return a.end(); }
